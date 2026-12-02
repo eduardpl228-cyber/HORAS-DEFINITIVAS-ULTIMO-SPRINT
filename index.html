@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis Horas">
+<title>Mis Horas · Registro por voz</title>
+<style>
+  /* ==========================================================
+     TEMA (claro / oscuro) mediante variables CSS
+     ========================================================== */
+  :root{
+    --bg:#f3f5f9; --card:#ffffff; --card2:#f8fafc; --text:#0f172a; --muted:#5b6474;
+    --line:#e2e8f0; --accent:#2563eb; --accent-2:#1d4ed8; --accent-soft:#dbeafe;
+    --ok:#059669; --ok-soft:#d1fae5; --warn:#b45309; --warn-soft:#fef3c7;
+    --danger:#dc2626; --danger-soft:#fee2e2; --rec:#dc2626;
+    --shadow:0 1px 2px rgba(15,23,42,.06),0 4px 16px rgba(15,23,42,.06);
+    --radius:16px;
+  }
+  :root[data-theme="dark"]{
+    --bg:#0b1120; --card:#131c2e; --card2:#0f172a; --text:#e8edf5; --muted:#94a3b8;
+    --line:#24314a; --accent:#60a5fa; --accent-2:#3b82f6; --accent-soft:#172a4a;
+    --ok:#34d399; --ok-soft:#0f2e26; --warn:#fbbf24; --warn-soft:#33270b;
+    --danger:#f87171; --danger-soft:#3a1616; --rec:#ef4444;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 6px 20px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:16px;line-height:1.45;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom));
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 16px}
+  header.top{
+    background:var(--bg);
+    padding:calc(12px + env(safe-area-inset-top)) 0 10px;
+  }
+  .top-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  h1{font-size:1.5rem;margin:0;letter-spacing:-.02em}
+  h1 span{color:var(--accent)}
+  h2{font-size:1.05rem;margin:0 0 10px}
+  .icon-btn{
+    border:1px solid var(--line);background:var(--card);color:var(--text);
+    width:40px;height:40px;border-radius:12px;font-size:1.1rem;cursor:pointer;
+  }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin:12px 0}
+  .muted{color:var(--muted)}
+  .small{font-size:.85rem}
+  .hidden{display:none!important}
+
+  /* Resumen superior */
+  .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+  .stat .lbl{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+  .stat .val{font-size:1.25rem;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .stat .sub{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stat.main{background:var(--accent);border-color:var(--accent);color:#fff}
+  .stat.main .lbl,.stat.main .sub{color:rgba(255,255,255,.85)}
+
+  /* Micrófono */
+  .mic-zone{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 0 4px}
+  .mic{
+    width:112px;height:112px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--accent);color:#fff;font-size:2.6rem;display:grid;place-items:center;
+    box-shadow:0 8px 24px rgba(37,99,235,.35);transition:transform .15s,background .2s;position:relative;
+  }
+  .mic:active{transform:scale(.96)}
+  .mic svg{width:46px;height:46px}
+  .mic.listening{background:var(--rec);box-shadow:0 8px 24px rgba(220,38,38,.4)}
+  .mic.listening::after{
+    content:"";position:absolute;inset:-10px;border-radius:50%;border:3px solid var(--rec);
+    animation:pulse 1.3s ease-out infinite;
+  }
+  @keyframes pulse{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+  .mic-status{font-weight:600;min-height:1.4em;text-align:center}
+  .mic-status.on{color:var(--rec)}
+  .example{font-size:.85rem;color:var(--muted);text-align:center;margin:0}
+
+  label.fld{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin:10px 0 4px}
+  input,textarea,select{
+    width:100%;font:inherit;color:var(--text);background:var(--card2);
+    border:1px solid var(--line);border-radius:12px;padding:11px 12px;outline:none;
+  }
+  input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  textarea{min-height:86px;resize:vertical}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1}
+  .btn{
+    border:none;border-radius:12px;padding:12px 14px;font:inherit;font-weight:600;cursor:pointer;
+    background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.sec{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+  .btn.ok{background:var(--ok)}
+  .btn.danger{background:var(--danger-soft);color:var(--danger);border:1px solid transparent}
+  .btn.block{width:100%}
+  .btn.sm{padding:8px 10px;font-size:.85rem;border-radius:10px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .btns>.btn{flex:1}
+
+  /* Detalle de un registro / vista previa */
+  .rec-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .rec-date{font-weight:700}
+  .total{text-align:right}
+  .total{white-space:nowrap}
+  .total .dec{font-size:1.5rem;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;line-height:1.1}
+  .total .hm{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .lines{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+  .lines li{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;font-variant-numeric:tabular-nums}
+  .lines li.work{background:var(--accent-soft)}
+  .lines li.pause{background:var(--warn-soft);color:var(--warn)}
+  .lines li.extra{background:var(--ok-soft);color:var(--ok)}
+  .breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;font-size:.82rem;text-align:center}
+  .breakdown div{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:6px}
+  .breakdown b{display:block;font-size:.95rem;font-variant-numeric:tabular-nums}
+  .note{font-size:.82rem;color:var(--muted);margin-top:8px;font-style:italic}
+  .warn{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+  .rec-actions{display:flex;gap:8px;margin-top:10px}
+  .rec-actions .btn{flex:1}
+  .day-group{margin:18px 0 6px;display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);font-weight:600}
+  .empty{text-align:center;color:var(--muted);padding:24px 8px}
+
+  /* Navegación inferior */
+  nav.tabs{
+    position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);
+    display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+  }
+  nav.tabs .inner{display:flex;max-width:640px;width:100%;gap:6px}
+  nav.tabs button{
+    flex:1;border:none;background:none;color:var(--muted);font:inherit;font-size:.78rem;font-weight:600;
+    padding:6px 4px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;
+  }
+  nav.tabs button .ic{font-size:1.25rem;line-height:1}
+  nav.tabs button.active{color:var(--accent);background:var(--accent-soft)}
+
+  /* Modal de edición */
+  dialog{
+    border:none;border-radius:20px;padding:0;width:min(560px,94vw);max-height:90vh;
+    background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+  dialog::backdrop{background:rgba(2,6,23,.55)}
+  .dlg-body{padding:18px;overflow:auto;max-height:calc(90vh - 70px)}
+  .dlg-foot{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--card)}
+  .dlg-foot .btn{flex:1}
+  .trow{display:grid;grid-template-columns:1fr auto 1fr auto;gap:6px;align-items:center;margin-bottom:6px}
+  .trow span{color:var(--muted)}
+  .x{border:none;background:var(--danger-soft);color:var(--danger);width:38px;height:38px;border-radius:10px;font-size:1rem;cursor:pointer}
+  .live-total{margin-top:12px;padding:10px;border-radius:12px;background:var(--accent-soft);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+    background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;font-weight:600;
+    opacity:0;pointer-events:none;transition:all .25s;z-index:50;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  pre.preview{white-space:pre-wrap;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:.8rem;max-height:260px;overflow:auto;margin:10px 0 0}
+  .help summary{cursor:pointer;font-weight:600}
+  .help ul{padding-left:18px;margin:8px 0 0}
+  .help li{margin:3px 0;font-size:.88rem}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <h1>Mis <span>Horas</span></h1>
+      <button class="icon-btn" id="themeBtn" title="Cambiar tema" aria-label="Cambiar tema">🌓</button>
+    </div>
+    <div class="summary" id="summary"></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===================== PESTAÑA: REGISTRAR ===================== -->
+  <section id="tab-registrar">
+    <div class="card">
+      <div class="mic-zone">
+        <button class="mic" id="micBtn" aria-label="Pulsa para dictar">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+        </button>
+        <div class="mic-status" id="micStatus">Pulsa para dictar tu jornada</div>
+        <p class="example">Ej.: «Hoy de 7 a 11 y de 17 a 21» · «De 8 a 15 con descanso de 11 a 11:30»</p>
+      </div>
+
+      <label class="fld" for="fecha">Fecha</label>
+      <input type="date" id="fecha">
+
+      <label class="fld" for="texto">Transcripción (puedes corregirla o escribir sin hablar)</label>
+      <textarea id="texto" placeholder="He entrado a las 7:30 y he salido a las 15:30…"></textarea>
+
+      <div class="btns">
+        <button class="btn" id="analizarBtn">Analizar</button>
+        <button class="btn sec" id="limpiarBtn">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- Vista previa del análisis -->
+    <div class="card hidden" id="previewCard">
+      <h2>Resultado del análisis</h2>
+      <div id="previewBody"></div>
+      <div class="btns">
+        <button class="btn ok" id="guardarBtn">Guardar registro</button>
+        <button class="btn sec" id="editarPrevBtn">Ajustar a mano</button>
+      </div>
+    </div>
+
+    <div class="card help">
+      <details>
+        <summary>¿Qué frases entiende?</summary>
+        <ul>
+          <li><b>Continuo:</b> «de 8 a 16», «entre las 9 y las 17», «he entrado a las 7:30 y he salido a las 15:30».</li>
+          <li><b>Partido:</b> «de 7 a 11 y después de 17 a 21», «mañana de 9 a 14 y tarde de 16 a 19».</li>
+          <li><b>Pausas con horario:</b> «…pero he tenido una hora libre de 8 a 9», «con descanso de 11 a 11:30».</li>
+          <li><b>Pausas sin horario:</b> «con media hora de descanso», «45 minutos para comer».</li>
+          <li><b>Horas en palabras:</b> «de ocho y media a tres de la tarde», «a las nueve menos cuarto».</li>
+          <li><b>Fecha:</b> «ayer…», «anteayer…», «el lunes…», «el día 3…», «el 5 de diciembre…». Si no dices nada, usa la fecha del selector.</li>
+          <li><b>Solo duración:</b> «hoy he trabajado 6 horas y media».</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===================== PESTAÑA: REGISTROS ===================== -->
+  <section id="tab-registros" class="hidden">
+    <div class="card">
+      <div class="row">
+        <select id="filtro" aria-label="Filtrar registros">
+          <option value="semana">Esta semana</option>
+          <option value="mes" selected>Este mes</option>
+          <option value="mesAnt">Mes anterior</option>
+          <option value="todo">Todos</option>
+        </select>
+        <button class="btn sec" id="nuevoManualBtn" style="flex:0 0 auto">＋ Manual</button>
+      </div>
+    </div>
+    <div id="lista"></div>
+  </section>
+
+  <!-- ===================== PESTAÑA: INFORMES ===================== -->
+  <section id="tab-informes" class="hidden">
+    <div class="card">
+      <h2>Resumen para enviar</h2>
+      <label class="fld" for="nombre">Tu nombre (aparece en el resumen)</label>
+      <input id="nombre" placeholder="Nombre y apellidos">
+      <label class="fld" for="periodo">Periodo</label>
+      <select id="periodo">
+        <option value="semana">Esta semana</option>
+        <option value="semanaAnt">Semana anterior</option>
+        <option value="mes" selected>Este mes</option>
+        <option value="mesAnt">Mes anterior</option>
+      </select>
+      <div class="btns">
+        <button class="btn" id="copiarBtn">📋 Copiar resumen</button>
+        <button class="btn sec" id="compartirBtn">↗︎ Compartir</button>
+      </div>
+      <div class="btns">
+        <button class="btn sec" id="csvBtn">⬇︎ Exportar CSV (Excel)</button>
+      </div>
+      <pre class="preview" id="resumenPreview"></pre>
+    </div>
+
+    <div class="card">
+      <h2>Copia de seguridad</h2>
+      <p class="small muted" style="margin:0">Los registros se guardan solo en este navegador. Exporta una copia de vez en cuando.</p>
+      <div class="btns">
+        <button class="btn sec" id="backupBtn">Exportar copia</button>
+        <button class="btn sec" id="importBtn">Importar copia</button>
+        <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <div class="inner">
+    <button data-tab="registrar" class="active"><span class="ic">🎙️</span>Registrar</button>
+    <button data-tab="registros"><span class="ic">🗂️</span>Registros</button>
+    <button data-tab="informes"><span class="ic">📊</span>Informes</button>
+  </div>
+</nav>
+
+<!-- ===================== MODAL DE EDICIÓN ===================== -->
+<dialog id="dlg">
+  <div class="dlg-body">
+    <h2 id="dlgTitle">Editar registro</h2>
+    <label class="fld" for="dFecha">Fecha</label>
+    <input type="date" id="dFecha">
+
+    <label class="fld">Tramos trabajados</label>
+    <div id="dTramos"></div>
+    <button class="btn sec sm" id="addTramo">＋ Añadir tramo</button>
+
+    <label class="fld">Pausas / horas libres con horario</label>
+    <div id="dPausas"></div>
+    <button class="btn sec sm" id="addPausa">＋ Añadir pausa</button>
+
+    <div class="row" style="margin-top:6px">
+      <div>
+        <label class="fld" for="dPausaMin">Pausa sin horario (min)</label>
+        <input type="number" id="dPausaMin" min="0" step="5" inputmode="numeric" placeholder="0">
+      </div>
+      <div>
+        <label class="fld" for="dExtraMin">Horas sin tramo (min)</label>
+        <input type="number" id="dExtraMin" min="0" step="5" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+
+    <label class="fld" for="dNota">Nota / transcripción</label>
+    <textarea id="dNota" style="min-height:60px"></textarea>
+    <div class="live-total" id="dTotal"></div>
+  </div>
+  <div class="dlg-foot">
+    <button class="btn danger" id="dEliminar">Eliminar</button>
+    <button class="btn sec" id="dCancelar">Cancelar</button>
+    <button class="btn" id="dGuardar">Guardar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   PARSER DE LENGUAJE NATURAL  (=== PARSER START ===)
+   ---------------------------------------------------------------------
+   Convierte una frase dictada en una estructura con:
+     - tramos : [{ini, fin}]  tramos trabajados (minutos desde las 00:00)
+     - pausas : [{ini, fin}]  pausas con horario  (se restan SOLO en la
+                              parte que se solapa con los tramos)
+     - pausaMin : número      pausas sin horario («media hora de descanso»)
+     - extraMin : número      trabajo sin horario («he trabajado 6 horas»)
+     - fecha : 'AAAA-MM-DD' o null  si la frase menciona un día
+     - avisos : [texto]       cosas que conviene revisar
+
+   El algoritmo tiene 5 pasos:
+     1. normalizar()   → pasa números en palabras a cifras, unifica formatos
+                         («ocho y media» → «8:30», «media hora» → «30 minutos»…)
+     2. detectarFecha()→ busca «ayer», «el lunes», «el día 5»… y lo tapa
+     3. buscarRangos() → encuentra pares de horas («de 7 a 11», «8-16»,
+                         «entrado a las 7:30 … salido a las 15:30»)
+     4. clasificar     → decide si cada rango es TRABAJO o PAUSA mirando las
+                         palabras clave que tiene justo antes o justo después
+     5. duraciones     → pausas sin horario («30 minutos de descanso») y
+                         trabajo sin horario («6 horas»)
+
+   PARA AÑADIR EXPRESIONES NUEVAS:
+     - Palabras que indican pausa       → PALABRAS_PAUSA
+     - Verbos de entrada / salida       → RE_ENTRADA / RE_SALIDA
+     - Números escritos con letras      → NUMEROS
+   ===================================================================== */
+
+/* Números en palabras → cifras (ordenados de más largo a más corto para que
+   «diecisiete» se sustituya antes que «siete»). */
+const NUMEROS = [
+  ['veinticuatro',24],['veintitrés',23],['veintitres',23],['veintidós',22],['veintidos',22],
+  ['veintiuno',21],['veintiuna',21],['veinte',20],['diecinueve',19],['dieciocho',18],
+  ['diecisiete',17],['dieciséis',16],['dieciseis',16],['quince',15],['catorce',14],['trece',13],
+  ['doce',12],['once',11],['diez',10],['nueve',9],['ocho',8],['siete',7],['seis',6],
+  ['cinco',5],['cuatro',4],['tres',3],['dos',2],
+  ['cuarenta y cinco',45],['cincuenta',50],['cuarenta',40],['treinta',30]
+];
+const LETRA = 'a-záéíóúñü';                 // caracteres que forman palabras
+const BORDE_I = '(^|[^' + LETRA + '])';      // «borde» izquierdo de palabra (sin lookbehind → compatible con iOS antiguos)
+const BORDE_D = '(?=[^' + LETRA + ']|$)';    // «borde» derecho de palabra
+
+/* Palabras que convierten un rango en PAUSA (se buscan como «raíces»). */
+const PALABRAS_PAUSA = /(libre|descans|pausa|parad[ao]|\bpar[eé]\b|comida|comer|almuerzo|almorz|desayun|merienda|break|sin trabajar|no he trabajado|no trabaj|recreo|hueco|fuera)/;
+
+/* Expresiones que contienen palabras de pausa pero NO indican pausa
+   («después de comer de 16 a 19» es trabajo; «sin descanso» tampoco es pausa). */
+const FALSAS_PAUSAS = /(despu[eé]s|tras|luego|antes) de (comer|la comida|comida|almorzar|el almuerzo|descansar|la pausa|el descanso|desayunar)|sin (descanso|pausa|parar)/g;
+
+/* Verbos que marcan la hora de ENTRADA y de SALIDA. */
+const RE_ENTRADA = /(entrad[oa]|entrada|empezad[oa]|empec[eé]|empez[eé]|empiezo|entro|entré|comenzad[oa]|comenc[eé]|comienzo|iniciad[oa]|inicio|llegad[oa]|llegu[eé]|fichad[oa] a)[^\d#]{0,25}?(\d{1,2})(?::(\d{2}))?/g;
+const RE_SALIDA  = /(salid[oa]|salida|sal[ií]\b|salgo|terminad[oa]|termin[eé]|termino|acabad[oa]|acab[eé]|acabo|hasta las|me he ido|me fui)[^\d#]{0,25}?(\d{1,2})(?::(\d{2}))?/g;
+
+const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const DIAS_SEMANA = {domingo:0,lunes:1,martes:2,'miércoles':3,miercoles:3,jueves:4,viernes:5,'sábado':6,sabado:6};
+
+/* ---------- Paso 1: normalizar el texto ---------- */
+function normalizar(txt){
+  let t = ' ' + String(txt||'').toLowerCase() + ' ';
+  t = t.replace(/[¿?¡!;]/g,' ').replace(/\s+/g,' ');
+
+  // Expresiones especiales de hora
+  t = t.replace(/medio ?d[ií]a/g,' 12:00 ').replace(/media ?noche/g,' 24:00 ');
+  t = t.replace(new RegExp(BORDE_I + '(?:a )?la una' + BORDE_D,'g'), '$1las 1');   // «a la una» → «las 1»
+  t = t.replace(/\b(una|un) (horas?)\b/g,'1 $2');                                   // «una hora» → «1 hora»
+
+  // Números en palabras → cifras
+  for (const [pal,num] of NUMEROS){
+    t = t.replace(new RegExp(BORDE_I + pal + BORDE_D,'g'), '$1' + num);
+  }
+
+  // Formatos de hora: «8.30», «8h30», «8'30», «8,30» → «8:30»
+  t = t.replace(/(\d{1,2})[.,h'](\d{2})(?!\d)/g,'$1:$2');
+
+  // Duraciones (ANTES que «y media» de horas, para no confundir «1 hora y media»)
+  t = t.replace(/(\d+)\s*(?:horas?|h)\s+y\s+media/g,(m,h)=>' '+(Number(h)*60+30)+' minutos');
+  t = t.replace(/(\d+)\s*(?:horas?|h)\s+y\s+(\d+)\s*min(?:utos?)?/g,(m,h,mm)=>' '+(Number(h)*60+Number(mm))+' minutos');
+  t = t.replace(/hora y media/g,' 90 minutos');
+  t = t.replace(/media hora/g,' 30 minutos');
+  t = t.replace(/tres cuartos de hora|3 cuartos de hora/g,' 45 minutos');
+  t = t.replace(/(un|1) cuarto de hora/g,' 15 minutos');
+
+  // Horas habladas: «8 y media» → 8:30, «8 y cuarto» → 8:15, «9 menos cuarto» → 8:45
+  t = t.replace(/(\d{1,2})(?::00)? y media/g,'$1:30');
+  t = t.replace(/(\d{1,2})(?::00)? y cuarto/g,'$1:15');
+  t = t.replace(/(\d{1,2})(?::00)? menos cuarto/g,(m,h)=>((Number(h)+23)%24)+':45');
+  t = t.replace(/(\d{1,2}(?::\d{2})?) en punto/g,'$1');
+
+  // «8 de la mañana» → «8»; «3 de la tarde» seguido de «a/hasta» (hora de inicio) → «15»
+  t = t.replace(/(\d{1,2}(?::\d{2})?)\s+(?:de la|por la)\s+(?:mañana|madrugada)/g,'$1');
+  t = t.replace(/(\d{1,2})(:\d{2})?\s+(?:de la|por la)\s+(tarde|noche)(?=\s*(?:a|hasta|y|-|–)\s)/g,
+                (m,h,mm,p)=>{ h=Number(h); if (h>=1 && h<12 && !(p==='noche' && h<5)) h+=12; return h+(mm||''); });
+
+  // Quita «h/horas» detrás de una hora de reloj: «de 8 horas a 16 horas» → «de 8 a 16»
+  t = t.replace(/(\b(?:de|desde|a|hasta|las|entre)\s+\d{1,2}(?::\d{2})?)\s*(?:h|hrs?|horas?)\b(?!\s*(?:libres?|de descanso|de pausa|para))/g,'$1');
+
+  // «Falsas pausas» → conector neutro
+  t = t.replace(FALSAS_PAUSAS,' luego ');
+  return t.replace(/\s+/g,' ');
+}
+
+/* ---------- Utilidades de tiempo ---------- */
+const aMin = (h,m)=> Number(h)*60 + Number(m||0);
+function hhmm(min){                          // 450 → «07:30»; 1560 → «02:00 (+1)»
+  const d = Math.floor(min/1440), r = ((min%1440)+1440)%1440;
+  const s = String(Math.floor(r/60)).padStart(2,'0') + ':' + String(r%60).padStart(2,'0');
+  return d>0 ? s+' (+1)' : s;
+}
+function fechaISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function sumarDias(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+
+/* ---------- Paso 2: fecha mencionada en la frase ---------- */
+function detectarFecha(t, hoy){
+  hoy = hoy || new Date();
+  let fecha = null, tramo = null, m;
+  if ((m = /antes de ayer|anteayer/.exec(t)))       { fecha = sumarDias(hoy,-2); tramo = m; }
+  else if ((m = /\bayer\b/.exec(t)))                { fecha = sumarDias(hoy,-1); tramo = m; }
+  else if ((m = /(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/.exec(t))){
+    fecha = new Date(hoy.getFullYear(), MESES.indexOf(m[2]), Number(m[1]));
+    if (fecha - hoy > 7*864e5) fecha.setFullYear(fecha.getFullYear()-1);   // «el 30 de diciembre» dicho en enero → año pasado
+    tramo = m;
+  }
+  else if ((m = /\bd[ií]a (\d{1,2})\b/.exec(t))){
+    fecha = new Date(hoy.getFullYear(), hoy.getMonth(), Number(m[1]));
+    if (fecha - hoy > 864e5) fecha.setMonth(fecha.getMonth()-1);           // día futuro → mes anterior
+    tramo = m;
+  }
+  else if ((m = /\b(?:el|este|pasado|el pasado)\s+(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)/.exec(t))){
+    const objetivo = DIAS_SEMANA[m[1]];
+    let diff = (hoy.getDay() - objetivo + 7) % 7;                          // último día con ese nombre (hoy incluido)
+    fecha = sumarDias(hoy,-diff); tramo = m;
+  }
+  else if (/\bhoy\b/.test(t)) { fecha = new Date(hoy); }
+  return { fecha: fecha ? fechaISO(fecha) : null, tramo };
+}
+
+/* ---------- Paso 3: localizar rangos horarios ---------- */
+function crearRango(h1,m1,h2,m2){
+  let ini = aMin(h1,m1), fin = aMin(h2,m2);
+  if (Number(h1)>24 || Number(h2)>24 || Number(m1||0)>59 || Number(m2||0)>59) return null;
+  // Si la salida es «menor» que la entrada:
+  //   «de 9 a 2»  → probablemente 14:00 (sumar 12 h si así queda después del inicio)
+  //   «de 22 a 6» → turno de noche (sumar 24 h)
+  if (fin <= ini){
+    if (Number(h2) < 12 && fin + 720 > ini) fin += 720;
+    else fin += 1440;
+  }
+  return {ini, fin};
+}
+
+function buscarRangos(t){
+  const rangos = [];
+  const marcar = (a,b)=>{ t = t.slice(0,a) + '#'.repeat(b-a) + t.slice(b); };  // tapa lo ya leído
+  const T = '(\\d{1,2})(?::(\\d{2}))?';
+
+  // 3a. «de 7 a 11», «desde las 8 hasta las 15», «entre las 9 y las 17»
+  const R1 = new RegExp('(?:de|desde|entre)\\s+(?:las?\\s+)?' + T + '\\s*(?:a|hasta|y|-|–)\\s*(?:las?\\s+)?' + T + '(?![\\d:])','g');
+  // 3b. «8-16», «8 a 16» sin preposición delante
+  const R2 = new RegExp('(?:^|[^\\d:#])' + T + '\\s*(?:-|–|a|hasta)\\s*(?:las?\\s+)?' + T + '(?![\\d:])','g');
+
+  for (const R of [R1,R2]){
+    let m; const encontrados = [];
+    while ((m = R.exec(t))){
+      const r = crearRango(m[1],m[2],m[3],m[4]);
+      const ini = R===R2 ? m.index + (m[0].search(/\d/)) : m.index;
+      if (r) encontrados.push({...r, h1:Number(m[1]), m1:Number(m[2]||0), h2:Number(m[3]), m2:Number(m[4]||0), a: ini, b: m.index + m[0].length});
+    }
+    encontrados.forEach(e=>{ rangos.push(e); marcar(e.a,e.b); });
+  }
+
+  // 3c. «he entrado a las 7:30 … he salido a las 15:30» (empareja entrada → siguiente salida)
+  const eventos = [];
+  let m;
+  RE_ENTRADA.lastIndex = 0; RE_SALIDA.lastIndex = 0;
+  while ((m = RE_ENTRADA.exec(t))) eventos.push({tipo:'in',  h:m[2], mm:m[3], a:m.index, b:m.index+m[0].length});
+  while ((m = RE_SALIDA.exec(t)))  eventos.push({tipo:'out', h:m[2], mm:m[3], a:m.index, b:m.index+m[0].length});
+  eventos.sort((x,y)=>x.a-y.a);
+  let abierto = null;
+  for (const ev of eventos){
+    if (ev.tipo==='in') abierto = ev;
+    else if (abierto){
+      const r = crearRango(abierto.h,abierto.mm,ev.h,ev.mm);
+      if (r) rangos.push({...r, h1:Number(abierto.h), m1:Number(abierto.mm||0), h2:Number(ev.h), m2:Number(ev.mm||0), a:abierto.a, b:ev.b, porEntradaSalida:true});
+      abierto = null;
+    }
+  }
+  // Las entradas/salidas pueden envolver texto intermedio: se marcan al final
+  rangos.filter(r=>r.porEntradaSalida).forEach(r=>marcar(r.a,r.b));
+
+  rangos.sort((x,y)=>x.a-y.a);
+  return { rangos, tapado: t };
+}
+
+/* ---------- Paso 4: ¿trabajo o pausa? ---------- */
+function esPausa(texto, rango, anterior, siguiente){
+  // Texto ANTES del rango (desde el rango anterior), quedándonos solo con lo que hay
+  // tras el último conector («y», «luego», «después», coma…). Así en
+  // «de 9 a 14, comida y de 16 a 19» la palabra «comida» no contamina el 2.º tramo.
+  const desde = anterior ? anterior.b : 0;
+  let antes = texto.slice(desde, rango.a);
+  const partes = antes.split(/\by\b|\bluego\b|despu[eé]s|\bentonces\b|,|\./);
+  antes = partes[partes.length-1] || '';
+  if (PALABRAS_PAUSA.test(antes)) return true;
+
+  // Texto DESPUÉS del rango (pocas palabras): «de 8 a 9 libre», «de 14 a 15 para comer»
+  const hasta = siguiente ? siguiente.a : texto.length;
+  const despues = texto.slice(rango.b, Math.min(hasta, rango.b + 28));
+  if (/^\s*(?:de |como |que |para |ha sido |fue |he estado |he tenido |he |me he |estuve |tuve )?(libre|descans|pausa|parad|comida|comer|almuerzo|almorz|desayun|break|sin trabajar)/.test(despues)) return true;
+  return false;
+}
+
+/* ---------- Pasos 1-5 juntos ---------- */
+function analizarFrase(frase, hoy){
+  const avisos = [];
+  let t = normalizar(frase);
+
+  // 2. Fecha: se detecta y se tapa para que sus números no parezcan horas
+  const f = detectarFecha(t, hoy);
+  if (f.tramo) t = t.slice(0,f.tramo.index) + '#'.repeat(f.tramo[0].length) + t.slice(f.tramo.index + f.tramo[0].length);
+
+  // 3. Rangos
+  const { rangos, tapado } = buscarRangos(t);
+
+  // 3d. «de 5 a 9 de la tarde» / «por la tarde de 4 a 7» → pasar a formato 24 h
+  //     · Si «de la tarde» va DETRÁS del rango, se aplica a la hora final, y también a la
+  //       inicial solo si es menor que la final («de 5 a 9 de la tarde» → 17–21;
+  //       «de 8:30 a 3 de la tarde» → 08:30–15:00).
+  //     · Si «por la tarde» va DELANTE, se aplica a las dos horas.
+  rangos.forEach(r=>{
+    const tras = t.slice(r.b, r.b+22), ante = t.slice(Math.max(0,r.a-18), r.a);
+    const detras  = /^\s*(?:de|por) la (tarde|noche)/.test(tras);
+    const delante = /(?:por la|de la) (tarde|noche)\s*$/.test(ante) || /\btarde\s*$/.test(ante);
+    if (!detras && !delante) return;
+    const pm = h => (h >= 1 && h < 12) ? h + 12 : h;
+    let h1 = r.h1, h2 = pm(r.h2);
+    if (delante || (r.h1 < r.h2 && r.h2 < 12)) h1 = pm(r.h1);
+    r.ini = aMin(h1, r.m1); r.fin = aMin(h2, r.m2);
+    if (r.fin <= r.ini) r.fin += 1440;
+  });
+
+  // 4. Clasificación trabajo / pausa
+  const tramos = [], pausas = [];
+  rangos.forEach((r,i)=>{
+    const pausa = esPausa(t, r, rangos[i-1], rangos[i+1]);
+    (pausa ? pausas : tramos).push({ini:r.ini, fin:r.fin, _a:r.a, _b:r.b});
+  });
+
+  // 5a. Pausas SIN horario: «30 minutos de descanso», «descanso de 45 minutos», «1 hora libre»
+  let pausaMin = 0;
+  const RE_DUR1 = /(\d+)\s*(minutos?|min|horas?|h)\s*(?:de\s+|para\s+)?(libres?|descanso|descansando|pausa|comer|comida|almorzar|parad[ao])/g;
+  const RE_DUR2 = /(?:descanso|pausa|parada|comida)\s*(?:de\s+)?(\d+)\s*(minutos?|min|horas?|h)\b/g;
+  for (const R of [RE_DUR1, RE_DUR2]){
+    let m;
+    while ((m = R.exec(tapado))){
+      const min = /^h/.test(m[2]) ? Number(m[1])*60 : Number(m[1]);
+      // Si justo detrás viene un rango-pausa («1 hora libre de 8 a 9»), la duración
+      // ya está en ese rango → no se cuenta dos veces.
+      const fin = m.index + m[0].length;
+      const siguientePausa = pausas.find(p => p._a >= fin && p._a - fin < 14);
+      const anteriorPausa  = pausas.find(p => p._b <= m.index && m.index - p._b < 6);
+      if (siguientePausa || anteriorPausa) continue;
+      pausaMin += min;
+    }
+  }
+
+  // 5b. Trabajo SIN horario (solo si no se ha encontrado ningún tramo): «he trabajado 6 horas»
+  let extraMin = 0;
+  if (!tramos.length){
+    const limpio = tapado.replace(RE_DUR1,' ').replace(RE_DUR2,' ');
+    let m = /(\d+(?:[.,]\d+)?)\s*(?:horas?|h)\b/.exec(limpio);
+    if (m) extraMin = Math.round(parseFloat(m[1].replace(',','.'))*60);
+    else if ((m = /(\d+)\s*minutos/.exec(limpio))) extraMin = Number(m[1]);
+  }
+
+  if (!tramos.length && !extraMin) avisos.push('No he encontrado ningún tramo de trabajo. Revisa el texto o añádelo a mano.');
+  pausas.forEach(p=>{
+    const dentro = tramos.some(w => p.ini < w.fin && p.fin > w.ini);
+    if (!dentro && tramos.length) avisos.push('La pausa '+hhmm(p.ini)+'–'+hhmm(p.fin)+' no está dentro de ningún tramo: no resta horas.');
+  });
+  tramos.forEach(w=>{ if (w.fin - w.ini > 14*60) avisos.push('El tramo '+hhmm(w.ini)+'–'+hhmm(w.fin)+' dura más de 14 h. Compruébalo.'); });
+
+  const limpiar = a => a.map(({ini,fin})=>({ini,fin}));
+  return { tramos: limpiar(tramos), pausas: limpiar(pausas), pausaMin, extraMin, fecha: f.fecha, avisos, normalizado: t.trim() };
+}
+
+/* ---------- Cálculo de horas de un registro ---------- */
+function calcular(r){
+  // Une tramos solapados para no contar dos veces el mismo tiempo
+  const ord = [...(r.tramos||[])].filter(x=>x.fin>x.ini).sort((a,b)=>a.ini-b.ini);
+  const union = [];
+  for (const x of ord){
+    const u = union[union.length-1];
+    if (u && x.ini <= u.fin) u.fin = Math.max(u.fin, x.fin);
+    else union.push({ini:x.ini, fin:x.fin});
+  }
+  const bruto = union.reduce((s,x)=>s + x.fin - x.ini, 0) + (Number(r.extraMin)||0);
+  // Las pausas con horario solo restan la parte que cae DENTRO de algún tramo
+  let pausaRango = 0;
+  for (const p of (r.pausas||[])){
+    for (const u of union){
+      const solape = Math.min(p.fin,u.fin) - Math.max(p.ini,u.ini);
+      if (solape > 0) pausaRango += solape;
+    }
+  }
+  const descanso = pausaRango + (Number(r.pausaMin)||0);
+  const neto = Math.max(0, bruto - descanso);
+  return { bruto, descanso, neto };
+}
+/* === PARSER END === */
+
+/* =====================================================================
+   FORMATOS
+   ===================================================================== */
+const fmtDec = (min, coma) => { const s = (min/60).toFixed(2); return coma ? s.replace('.',',') : s; };
+const fmtHM  = min => { const h = Math.floor(min/60), m = Math.round(min%60); return h + 'h ' + String(m).padStart(2,'0') + 'm'; };
+const fmtDur = min => { const h = Math.floor(min/60), m = Math.round(min%60); return h && m ? h+'h '+m+'m' : h ? h+'h' : m+'m'; };
+const DIAS_CORTOS = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+function parseISO(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); }
+function fechaLarga(s){ const t = parseISO(s).toLocaleDateString('es-ES',{weekday:'long', day:'numeric', month:'long', year:'numeric'}); return t.charAt(0).toUpperCase() + t.slice(1); }
+function fechaCorta(s){ const d = parseISO(s); return DIAS_CORTOS[d.getDay()] + ' ' + String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0'); }
+function ddmmyyyy(d){ return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear(); }
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* =====================================================================
+   PERSISTENCIA (localStorage)
+   ===================================================================== */
+const KEY = 'misHoras.registros.v1', KEY_CFG = 'misHoras.config.v1';
+let registros = [];
+let config = { nombre:'', tema:'' };
+function cargar(){
+  try { registros = JSON.parse(localStorage.getItem(KEY)) || []; } catch(e){ registros = []; }
+  try { config = Object.assign(config, JSON.parse(localStorage.getItem(KEY_CFG)) || {}); } catch(e){}
+}
+function guardar(){
+  try { localStorage.setItem(KEY, JSON.stringify(registros)); }
+  catch(e){ toast('No se ha podido guardar (almacenamiento lleno o bloqueado)'); }
+}
+function guardarCfg(){ try { localStorage.setItem(KEY_CFG, JSON.stringify(config)); } catch(e){} }
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+
+/* =====================================================================
+   PERIODOS (semana lunes-domingo, mes natural)
+   ===================================================================== */
+function rangoPeriodo(tipo){
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  const lunes = sumarDias(hoy, -((hoy.getDay()+6)%7));
+  if (tipo==='semana')    return [lunes, sumarDias(lunes,6)];
+  if (tipo==='semanaAnt') return [sumarDias(lunes,-7), sumarDias(lunes,-1)];
+  if (tipo==='mes')       return [new Date(hoy.getFullYear(),hoy.getMonth(),1), new Date(hoy.getFullYear(),hoy.getMonth()+1,0)];
+  if (tipo==='mesAnt')    return [new Date(hoy.getFullYear(),hoy.getMonth()-1,1), new Date(hoy.getFullYear(),hoy.getMonth(),0)];
+  if (tipo==='hoy')       return [hoy, hoy];
+  return [new Date(1970,0,1), new Date(2999,0,1)];
+}
+function registrosEn(tipo){
+  const [a,b] = rangoPeriodo(tipo), A = fechaISO(a), B = fechaISO(b);
+  return registros.filter(r => r.fecha >= A && r.fecha <= B)
+                  .sort((x,y)=> y.fecha.localeCompare(x.fecha) || (y.creado||0)-(x.creado||0));
+}
+const totalDe = lista => lista.reduce((s,r)=> s + calcular(r).neto, 0);
+
+/* =====================================================================
+   INTERFAZ
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let toastTimer;
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2600); }
+
+function pintarResumen(){
+  const s = totalDe(registrosEn('semana')), m = totalDe(registrosEn('mes')), h = totalDe(registrosEn('hoy'));
+  const card = (lbl, min, main) => `<div class="stat ${main?'main':''}"><div class="lbl">${lbl}</div><div class="val">${fmtHM(min)}</div><div class="sub">${fmtDec(min)} h</div></div>`;
+  $('summary').innerHTML = card('Hoy', h) + card('Semana', s, true) + card('Mes', m);
+}
+
+/* Bloque HTML con el detalle de un registro (se usa en lista y vista previa) */
+function htmlDetalle(r, conAcciones){
+  const c = calcular(r);
+  let li = '';
+  (r.tramos||[]).slice().sort((a,b)=>a.ini-b.ini).forEach(x=>{
+    li += `<li class="work"><span>🕒 ${hhmm(x.ini)} – ${hhmm(x.fin)}</span><b>${fmtDur(x.fin-x.ini)}</b></li>`;
+  });
+  if (r.extraMin) li += `<li class="extra"><span>➕ Horas sin tramo</span><b>${fmtDur(r.extraMin)}</b></li>`;
+  (r.pausas||[]).slice().sort((a,b)=>a.ini-b.ini).forEach(p=>{
+    li += `<li class="pause"><span>☕ Libre: ${hhmm(p.ini)} – ${hhmm(p.fin)}</span><b>−${fmtDur(p.fin-p.ini)}</b></li>`;
+  });
+  if (r.pausaMin) li += `<li class="pause"><span>☕ Pausa sin horario</span><b>−${fmtDur(r.pausaMin)}</b></li>`;
+  const avisos = (r.avisos||[]).map(a=>`<div class="warn">⚠️ ${esc(a)}</div>`).join('');
+  return `
+    <div class="rec-head">
+      <div><div class="rec-date">${esc(fechaLarga(r.fecha))}</div></div>
+      <div class="total"><div class="dec">${fmtDec(c.neto)} h</div><div class="hm">${fmtHM(c.neto)}</div></div>
+    </div>
+    <ul class="lines">${li || '<li class="pause"><span>Sin tramos</span></li>'}</ul>
+    <div class="breakdown">
+      <div>Bruto<b>${fmtHM(c.bruto)}</b></div>
+      <div>Descanso<b>${c.descanso ? '−' : ''}${fmtHM(c.descanso)}</b></div>
+      <div>Neto<b>${fmtHM(c.neto)}</b></div>
+    </div>
+    ${r.nota ? `<div class="note">«${esc(r.nota)}»</div>` : ''}
+    ${avisos}
+    ${conAcciones ? `<div class="rec-actions">
+        <button class="btn sec sm" data-edit="${r.id}">✏️ Editar</button>
+        <button class="btn danger sm" data-del="${r.id}">🗑️ Eliminar</button>
+      </div>` : ''}`;
+}
+
+function pintarLista(){
+  const lista = registrosEn($('filtro').value);
+  if (!lista.length){ $('lista').innerHTML = '<div class="card empty">No hay registros en este periodo.</div>'; return; }
+  let html = '', diaActual = '';
+  const totalesDia = {};
+  lista.forEach(r => totalesDia[r.fecha] = (totalesDia[r.fecha]||0) + calcular(r).neto);
+  lista.forEach(r=>{
+    if (r.fecha !== diaActual){
+      diaActual = r.fecha;
+      html += `<div class="day-group"><span>${esc(fechaCorta(r.fecha))}</span><span>Total día: ${fmtHM(totalesDia[r.fecha])}</span></div>`;
+    }
+    html += `<div class="card">${htmlDetalle(r, true)}</div>`;
+  });
+  html += `<div class="card" style="text-align:center"><b>Total del periodo: ${fmtHM(totalDe(lista))} · ${fmtDec(totalDe(lista))} h</b></div>`;
+  $('lista').innerHTML = html;
+}
+
+function refrescar(){ pintarResumen(); pintarLista(); pintarResumenTexto(); }
+
+/* ---------- Pestañas ---------- */
+document.querySelectorAll('nav.tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('nav.tabs button').forEach(x=>x.classList.toggle('active', x===b));
+    ['registrar','registros','informes'].forEach(t=> $('tab-'+t).classList.toggle('hidden', t!==b.dataset.tab));
+    if (b.dataset.tab==='registros') pintarLista();
+    if (b.dataset.tab==='informes') pintarResumenTexto();
+    window.scrollTo({top:0});
+  });
+});
+
+/* ---------- Análisis y guardado ---------- */
+let borrador = null;   // resultado pendiente de guardar
+function analizar(){
+  const texto = $('texto').value.trim();
+  if (!texto){ toast('Escribe o dicta tu jornada primero'); return; }
+  const res = analizarFrase(texto);
+  const fecha = res.fecha || $('fecha').value || fechaISO(new Date());
+  if (res.fecha) $('fecha').value = res.fecha;
+  borrador = { id:null, fecha, tramos:res.tramos, pausas:res.pausas, pausaMin:res.pausaMin, extraMin:res.extraMin, nota:texto, avisos:res.avisos };
+  $('previewBody').innerHTML = htmlDetalle(borrador, false);
+  $('previewCard').classList.remove('hidden');
+  $('previewCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+function guardarBorrador(){
+  if (!borrador) return;
+  if (!borrador.tramos.length && !borrador.extraMin){ toast('No hay horas que guardar. Ajusta el registro a mano.'); return; }
+  const {avisos, ...limpio} = borrador;
+  registros.push({...limpio, id:nuevoId(), creado:Date.now()});
+  guardar(); borrador = null;
+  $('previewCard').classList.add('hidden'); $('texto').value = '';
+  refrescar(); toast('Registro guardado ✔︎');
+}
+$('analizarBtn').onclick = analizar;
+$('guardarBtn').onclick = guardarBorrador;
+$('limpiarBtn').onclick = ()=>{ $('texto').value=''; $('previewCard').classList.add('hidden'); borrador=null; };
+$('editarPrevBtn').onclick = ()=>{ if (borrador) abrirEditor(borrador, true); };
+$('fecha').addEventListener('change', ()=>{ if (borrador){ borrador.fecha = $('fecha').value; $('previewBody').innerHTML = htmlDetalle(borrador,false); } });
+
+/* ---------- Lista: editar / eliminar ---------- */
+$('lista').addEventListener('click', e=>{
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if (ed){ const r = registros.find(x=>x.id===ed.dataset.edit); if (r) abrirEditor(r,false); }
+  if (del && confirm('¿Eliminar este registro?')){ registros = registros.filter(x=>x.id!==del.dataset.del); guardar(); refrescar(); toast('Registro eliminado'); }
+});
+$('filtro').onchange = pintarLista;
+$('nuevoManualBtn').onclick = ()=> abrirEditor({id:null, fecha:fechaISO(new Date()), tramos:[{ini:480,fin:960}], pausas:[], pausaMin:0, extraMin:0, nota:''}, true);
+
+/* =====================================================================
+   EDITOR MANUAL (modal)
+   ===================================================================== */
+let editando = null, editandoEsNuevo = false;
+const aInput = min => { const r = ((min%1440)+1440)%1440; return String(Math.floor(r/60)).padStart(2,'0')+':'+String(r%60).padStart(2,'0'); };
+const deInput = (v) => { if (!v) return null; const [h,m] = v.split(':').map(Number); return h*60+m; };
+
+function filaTiempo(contenedor, x){
+  const div = document.createElement('div'); div.className = 'trow';
+  div.innerHTML = `<input type="time" value="${aInput(x.ini)}"><span>–</span><input type="time" value="${aInput(x.fin)}"><button class="x" title="Quitar">✕</button>`;
+  div.querySelector('.x').onclick = ()=>{ div.remove(); totalEditor(); };
+  div.querySelectorAll('input').forEach(i=> i.addEventListener('input', totalEditor));
+  contenedor.appendChild(div);
+}
+function leerFilas(contenedor){
+  return [...contenedor.querySelectorAll('.trow')].map(f=>{
+    const [a,b] = f.querySelectorAll('input'); let ini = deInput(a.value), fin = deInput(b.value);
+    if (ini==null || fin==null) return null;
+    if (fin <= ini) fin += 1440;              // en el editor, «22:00–06:00» = turno de noche
+    return {ini, fin};
+  }).filter(Boolean);
+}
+function leerEditor(){
+  return { ...editando, fecha:$('dFecha').value, tramos:leerFilas($('dTramos')), pausas:leerFilas($('dPausas')),
+           pausaMin:Number($('dPausaMin').value)||0, extraMin:Number($('dExtraMin').value)||0, nota:$('dNota').value.trim() };
+}
+function totalEditor(){ const c = calcular(leerEditor()); $('dTotal').textContent = `Bruto ${fmtHM(c.bruto)} · Descanso ${fmtHM(c.descanso)} · Neto ${fmtHM(c.neto)} (${fmtDec(c.neto)} h)`; }
+function abrirEditor(r, esNuevo){
+  editando = JSON.parse(JSON.stringify(r)); editandoEsNuevo = esNuevo;
+  $('dlgTitle').textContent = esNuevo ? 'Nuevo registro' : 'Editar registro';
+  $('dFecha').value = r.fecha; $('dTramos').innerHTML = ''; $('dPausas').innerHTML = '';
+  (r.tramos||[]).forEach(x=>filaTiempo($('dTramos'),x));
+  (r.pausas||[]).forEach(x=>filaTiempo($('dPausas'),x));
+  $('dPausaMin').value = r.pausaMin || ''; $('dExtraMin').value = r.extraMin || ''; $('dNota').value = r.nota || '';
+  $('dEliminar').classList.toggle('hidden', !r.id);
+  totalEditor();
+  if ($('dlg').showModal) $('dlg').showModal(); else $('dlg').setAttribute('open','');
+}
+function cerrarEditor(){ if ($('dlg').close) $('dlg').close(); else $('dlg').removeAttribute('open'); }
+$('addTramo').onclick = ()=>{ filaTiempo($('dTramos'),{ini:480,fin:960}); totalEditor(); };
+$('addPausa').onclick = ()=>{ filaTiempo($('dPausas'),{ini:720,fin:780}); totalEditor(); };
+['dPausaMin','dExtraMin'].forEach(id=> $(id).addEventListener('input', totalEditor));
+$('dCancelar').onclick = cerrarEditor;
+$('dGuardar').onclick = ()=>{
+  const r = leerEditor();
+  if (!r.fecha){ toast('Pon una fecha'); return; }
+  delete r.avisos;
+  if (r.id) registros = registros.map(x=> x.id===r.id ? r : x);
+  else registros.push({...r, id:nuevoId(), creado:Date.now()});
+  guardar(); cerrarEditor();
+  if (editandoEsNuevo){ borrador=null; $('previewCard').classList.add('hidden'); $('texto').value=''; }
+  refrescar(); toast('Registro guardado ✔︎');
+};
+$('dEliminar').onclick = ()=>{
+  if (!editando.id || !confirm('¿Eliminar este registro?')) return;
+  registros = registros.filter(x=>x.id!==editando.id); guardar(); cerrarEditor(); refrescar(); toast('Registro eliminado');
+};
+
+/* =====================================================================
+   INFORMES: resumen de texto, CSV y copias de seguridad
+   ===================================================================== */
+function textoResumen(){
+  const tipo = $('periodo').value, [a,b] = rangoPeriodo(tipo);
+  const lista = registrosEn(tipo).slice().sort((x,y)=> x.fecha.localeCompare(y.fecha) || (x.creado||0)-(y.creado||0));
+  const titulo = tipo.startsWith('semana') ? `Semana del ${ddmmyyyy(a)} al ${ddmmyyyy(b)}`
+               : 'Mes de ' + a.toLocaleDateString('es-ES',{month:'long', year:'numeric'});
+  let out = 'REGISTRO DE HORAS' + (config.nombre ? ' — ' + config.nombre : '') + '\n' + titulo + '\n\n';
+  if (!lista.length) return out + 'Sin registros en este periodo.';
+  // Agrupar por día
+  const porDia = {};
+  lista.forEach(r => (porDia[r.fecha] = porDia[r.fecha] || []).push(r));
+  let total = 0;
+  Object.keys(porDia).sort().forEach(f=>{
+    const rs = porDia[f];
+    const tramos = rs.flatMap(r=>r.tramos||[]).sort((x,y)=>x.ini-y.ini).map(x=>hhmm(x.ini)+'–'+hhmm(x.fin));
+    const pausas = rs.flatMap(r=>r.pausas||[]).sort((x,y)=>x.ini-y.ini).map(p=>`${hhmm(p.ini)}–${hhmm(p.fin)} (−${fmtDur(p.fin-p.ini)})`);
+    const pMin = rs.reduce((s,r)=>s+(Number(r.pausaMin)||0),0), eMin = rs.reduce((s,r)=>s+(Number(r.extraMin)||0),0);
+    const neto = rs.reduce((s,r)=>s+calcular(r).neto,0); total += neto;
+    out += `${fechaCorta(f)}: ${tramos.join(' · ') || '—'}${eMin ? ' + '+fmtDur(eMin) : ''}\n`;
+    if (pausas.length) out += `   Libre: ${pausas.join(' · ')}\n`;
+    if (pMin) out += `   Pausa: −${fmtDur(pMin)}\n`;
+    out += `   Total: ${fmtHM(neto)} (${fmtDec(neto)} h)\n`;
+  });
+  out += `\nTOTAL: ${fmtHM(total)} (${fmtDec(total)} h) · ${Object.keys(porDia).length} día(s)`;
+  return out;
+}
+function pintarResumenTexto(){ $('resumenPreview').textContent = textoResumen(); }
+
+async function copiar(texto){
+  try { await navigator.clipboard.writeText(texto); return true; }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = texto; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select(); let ok=false; try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+function descargar(nombre, contenido, tipo){
+  const blob = new Blob([contenido], {type:tipo}); const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 500);
+}
+$('nombre').addEventListener('input', ()=>{ config.nombre = $('nombre').value.trim(); guardarCfg(); pintarResumenTexto(); });
+$('periodo').onchange = pintarResumenTexto;
+$('copiarBtn').onclick = async ()=> toast(await copiar(textoResumen()) ? 'Resumen copiado ✔︎' : 'No se ha podido copiar');
+$('compartirBtn').onclick = async ()=>{
+  const text = textoResumen();
+  if (navigator.share){ try { await navigator.share({title:'Registro de horas', text}); } catch(e){} }
+  else toast(await copiar(text) ? 'Tu navegador no comparte: resumen copiado' : 'No disponible');
+};
+
+/* CSV con «;» y coma decimal para que Excel en español lo abra bien */
+$('csvBtn').onclick = ()=>{
+  const tipo = $('periodo').value;
+  const lista = registrosEn(tipo).slice().sort((x,y)=>x.fecha.localeCompare(y.fecha));
+  const campo = v => '"' + String(v).replace(/"/g,'""') + '"';
+  let csv = ['Fecha','Día','Tramos','Pausas','Pausa sin horario (min)','Bruto (h)','Descanso (h)','Neto (h)','Neto (h:mm)','Nota'].map(campo).join(';') + '\n';
+  lista.forEach(r=>{
+    const c = calcular(r), d = parseISO(r.fecha);
+    csv += [
+      ddmmyyyy(d), d.toLocaleDateString('es-ES',{weekday:'long'}),
+      (r.tramos||[]).map(x=>hhmm(x.ini)+'-'+hhmm(x.fin)).join(' | ') + (r.extraMin ? ' | +'+fmtDur(r.extraMin) : ''),
+      (r.pausas||[]).map(x=>hhmm(x.ini)+'-'+hhmm(x.fin)).join(' | '),
+      r.pausaMin||0, fmtDec(c.bruto,true), fmtDec(c.descanso,true), fmtDec(c.neto,true), fmtHM(c.neto), r.nota||''
+    ].map(campo).join(';') + '\n';
+  });
+  csv += ['TOTAL','','','','','','',fmtDec(totalDe(lista),true),fmtHM(totalDe(lista)),''].map(campo).join(';') + '\n';
+  descargar(`horas_${tipo}_${fechaISO(new Date())}.csv`, '﻿' + csv, 'text/csv;charset=utf-8');
+};
+
+$('backupBtn').onclick = ()=> descargar(`mis-horas-copia_${fechaISO(new Date())}.json`, JSON.stringify({version:1, registros, config}, null, 2), 'application/json');
+$('importBtn').onclick = ()=> $('importFile').click();
+$('importFile').onchange = async e=>{
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    const nuevos = Array.isArray(data) ? data : data.registros;
+    if (!Array.isArray(nuevos)) throw new Error();
+    const ids = new Set(registros.map(r=>r.id)); let n = 0;
+    nuevos.forEach(r=>{ if (r && r.fecha && !ids.has(r.id)){ registros.push(r); n++; } });
+    guardar(); refrescar(); toast(`Importados ${n} registro(s)`);
+  } catch(err){ toast('El archivo no es una copia válida'); }
+  e.target.value = '';
+};
+
+/* =====================================================================
+   RECONOCIMIENTO DE VOZ (Web Speech API)
+   ===================================================================== */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const esIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+let rec = null, escuchando = false;
+function pintarMic(){
+  $('micBtn').classList.toggle('listening', escuchando);
+  $('micStatus').classList.toggle('on', escuchando);
+  $('micStatus').textContent = escuchando ? 'Escuchando… pulsa para terminar' : 'Pulsa para dictar tu jornada';
+}
+$('micBtn').onclick = ()=>{
+  if (!SR){ toast('Tu navegador no admite dictado. Usa Safari o Chrome, o escribe el texto.'); return; }
+  if (escuchando){ rec && rec.stop(); return; }
+  rec = new SR();
+  rec.lang = 'es-ES';
+  rec.interimResults = true;
+  rec.continuous = !esIOS;               // en iOS el modo continuo duplica resultados
+  rec.maxAlternatives = 1;
+  const base = $('texto').value.trim() ? $('texto').value.trim() + ' ' : '';
+  let definitivo = '';
+  rec.onresult = e=>{
+    let provisional = '';
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const r = e.results[i];
+      if (r.isFinal) definitivo += r[0].transcript + ' '; else provisional += r[0].transcript;
+    }
+    $('texto').value = (base + definitivo + provisional).trim();
+  };
+  rec.onerror = e=>{
+    const msg = { 'not-allowed':'Permiso de micrófono denegado', 'service-not-allowed':'Dictado no permitido en este navegador',
+                  'no-speech':'No te he oído. Prueba otra vez', 'network':'Sin conexión para el dictado', 'audio-capture':'No se detecta micrófono' }[e.error];
+    if (msg) toast(msg);
+  };
+  rec.onend = ()=>{ escuchando = false; pintarMic(); if ($('texto').value.trim()) analizar(); };
+  try { rec.start(); escuchando = true; pintarMic(); }
+  catch(err){ toast('No se pudo iniciar el micrófono'); }
+};
+
+/* =====================================================================
+   TEMA CLARO / OSCURO
+   ===================================================================== */
+function aplicarTema(){
+  const oscuro = config.tema ? config.tema==='dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
+  document.querySelector('meta[name="theme-color"]').content = oscuro ? '#0b1120' : '#f3f5f9';
+}
+$('themeBtn').onclick = ()=>{ config.tema = document.documentElement.getAttribute('data-theme')==='dark' ? 'light' : 'dark'; guardarCfg(); aplicarTema(); };
+
+/* =====================================================================
+   ARRANQUE
+   ===================================================================== */
+cargar();
+aplicarTema();
+$('fecha').value = fechaISO(new Date());
+$('nombre').value = config.nombre || '';
+refrescar();
+</script>
+</body>
+</html>
